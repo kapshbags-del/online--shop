@@ -1,4 +1,3 @@
-
 import React, { useCallback, useState } from 'react';
 
 import {
@@ -99,9 +98,13 @@ export default function ProfileScreen({ navigation }: any) {
     navigation.navigate(screen);
   };
 
-  // Басты бетке қайту
+  // Артқа немесе Басты бетке қайту
   const handleGoBack = () => {
-    navigation.navigate('Home');
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Home');
+    }
   };
 
   const handleLogout = () => {
@@ -283,6 +286,7 @@ const styles = StyleSheet.create({
   topBar: {
     paddingHorizontal: 20,
     paddingTop: 8,
+    zIndex: 10,
   },
 
   backButton: {
@@ -294,6 +298,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10,
     gap: 6,
+    elevation: 2,
   },
 
   backButtonText: {

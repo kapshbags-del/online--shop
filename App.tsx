@@ -16,27 +16,31 @@ import { Ionicons } from '@expo/vector-icons';
 import { AuthProvider } from './src/context/AuthContext';
 import { CartProvider } from './src/context/CartContext';
 
-// Экрандарды импорттау
+// Авторизация экрандары
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import SignUpScreen from './src/screens/SignUpScreen';
 import ChangePasswordScreen from './src/screens/ChangePasswordScreen';
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 
+// Негізгі экрандар
 import HomeScreen from './src/screens/HomeScreen';
 import ProductsScreen from './src/screens/ProductsScreen';
 import CartScreen from './src/screens/CartScreen';
 import FavouriteScreen from './src/screens/FavouriteScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 
+// Қосымша экрандар
 import ProductDetailsScreen from './src/screens/ProductDetailsScreen';
 import CategoriesScreen from './src/screens/CategoriesScreen';
 import FilterScreen from './src/screens/FilterScreen';
 
+// Тапсырыс экрандары
 import CheckoutScreen from './src/screens/CheckoutScreen';
 import OrderSuccessScreen from './src/screens/OrderSuccessScreen';
 import OrdersScreen from './src/screens/OrdersScreen';
 
+// Профиль экрандары
 import PersonalInfoScreen from './src/screens/PersonalInfoScreen';
 import AddressScreen from './src/screens/AddressScreen';
 import PaymentScreen from './src/screens/PaymentScreen';
@@ -52,7 +56,7 @@ export type Product = {
   description?: string;
 };
 
-// Төменгі мәзір
+// Төменгі мәзір типтері
 export type MainTabParamList = {
   Home: undefined;
   Products: { selectedCategory?: string } | undefined;
@@ -61,14 +65,16 @@ export type MainTabParamList = {
   Profile: undefined;
 };
 
-// Негізгі экрандар
+// Негізгі навигация типтері
 export type RootStackParamList = {
   Welcome: undefined;
   Login: undefined;
   SignUp: undefined;
   ChangePassword: undefined;
   ForgotPassword: undefined;
-  Main: undefined;
+  Main: {
+    screen?: keyof MainTabParamList;
+  } | undefined;
 
   ProductDetails: {
     product: Product;
@@ -86,12 +92,10 @@ export type RootStackParamList = {
     amount?: number;
   } | undefined;
 
-  DeliveryTracking:
-    | {
-        order?: any;
-        address?: any;
-      }
-    | undefined;
+  DeliveryTracking: {
+    order?: any;
+    address?: any;
+  } | undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -101,6 +105,7 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 function MainTabs() {
   return (
     <Tab.Navigator
+      initialRouteName="Home"
       screenOptions={({ route }) => ({
         headerShown: false,
 
@@ -122,28 +127,20 @@ function MainTabs() {
         },
 
         tabBarIcon: ({ color, size }) => {
-          let iconName:
-            | 'home-outline'
-            | 'grid-outline'
-            | 'cart-outline'
-            | 'heart-outline'
-            | 'person-outline' = 'home-outline';
-
-          if (route.name === 'Home') {
-            iconName = 'home-outline';
-          } else if (route.name === 'Products') {
-            iconName = 'grid-outline';
-          } else if (route.name === 'Cart') {
-            iconName = 'cart-outline';
-          } else if (route.name === 'Favourite') {
-            iconName = 'heart-outline';
-          } else if (route.name === 'Profile') {
-            iconName = 'person-outline';
-          }
+          const icons: Record<
+            keyof MainTabParamList,
+            React.ComponentProps<typeof Ionicons>['name']
+          > = {
+            Home: 'home-outline',
+            Products: 'grid-outline',
+            Cart: 'cart-outline',
+            Favourite: 'heart-outline',
+            Profile: 'person-outline',
+          };
 
           return (
             <Ionicons
-              name={iconName}
+              name={icons[route.name]}
               size={size}
               color={color}
             />
@@ -197,37 +194,33 @@ export default function App() {
               animation: 'slide_from_right',
             }}
           >
-            {/* Бастапқы бет */}
+            {/* Авторизация */}
             <Stack.Screen
               name="Welcome"
               component={WelcomeScreen}
             />
 
-            {/* Аккаунтқа кіру */}
             <Stack.Screen
               name="Login"
               component={LoginScreen}
             />
 
-            {/* Тіркелу */}
             <Stack.Screen
               name="SignUp"
               component={SignUpScreen}
             />
 
-            {/* Парольді өзгерту */}
             <Stack.Screen
               name="ChangePassword"
               component={ChangePasswordScreen}
             />
 
-            {/* Парольді қалпына келтіру */}
             <Stack.Screen
               name="ForgotPassword"
               component={ForgotPasswordScreen}
             />
 
-            {/* Негізгі бет */}
+            {/* Негізгі мәзір */}
             <Stack.Screen
               name="Main"
               component={MainTabs}

@@ -1,4 +1,3 @@
-
 import React, {
   createContext,
   useContext,
@@ -10,20 +9,17 @@ import React, {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
-const PROFILE_KEY = '@ush_kiz_profile';
-const PASSWORD_KEY = 'ush_kiz_password';
-
-export interface Profile {
-  name?: string;
-  phone?: string;
-  email?: string;
-  identifier?: string;
-}
-
-interface AuthContextType {
+export type Profile = {
+  name: string;
   phone: string;
   email: string;
+  identifier?: string;
+};
+
+type AuthContextType = {
   name: string;
+  phone: string;
+  email: string;
   identifier: string;
   hasAccount: boolean;
   isAuthenticated: boolean;
@@ -32,133 +28,94 @@ interface AuthContextType {
   setAccountData: (
     identifier: string,
     password: string,
-    profileData?: {
-      name?: string;
-      phone?: string;
-      email?: string;
-    }
+    pin: string,
+    profileData: Profile
   ) => Promise<void>;
 
   loginWithPassword: (
-    inputIdentifier: string,
-    inputPassword: string
+    identifier: string,
+    password: string
   ) => Promise<boolean>;
+
+  verifyPin: (pin: string) => Promise<boolean>;
 
   logout: () => void;
 
   changePassword: (
-    oldPass: string,
-    newPass: string
-  ) => Promise<{ ok: boolean; message: string }>;
+    oldPassword: string,
+    newPassword: string
+  ) => Promise<boolean>;
 
-  sendRecoveryCode: (
-    inputPhone: string
-  ) => { ok: boolean; code?: string; message: string };
+  sendRecoveryCode: (identifier: string) => Promise<string>;
 
   resetPasswordWithCode: (
-    inputCode: string,
-    expectedCode: string,
-    newPass: string
-  ) => Promise<{ ok: boolean; message: string }>;
-}
+    code: string,
+    newPassword: string
+  ) => Promise<boolean>;
+};
 
-const AuthContext = createContext<AuthContextType | undefined>(
-  undefined
-);
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const PROFILE_KEY = '@ush_kiz_profile';
+const PASSWORD_KEY = 'ush_kiz_password';
+const PIN_KEY = 'ush_kiz_pin';
 
 const normalizeIdentifier = (value: string) => {
   const trimmed = value.trim();
 
-  if (trimmed.includes('@')) {
-    return trimmed.toLowerCase();
-  }
-
-  return trimmed.replace(/\D/g, '');
+  return trimmed.includes('@')
+    ? trimmed.toLowerCase()
+    : trimmed.replace(/\D/g, '');
 };
 
-export function AuthProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [profile, setProfile] = useState<Profile>({
+    name: '',
+    phone: '',
+    email: '',
+  });
+
   const [identifier, setIdentifier] = useState('');
   const [hasAccount, setHasAccount] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [recoveryIdentifier, setRecoveryIdentifier] = useState('');
+
   useEffect(() => {
+    const loadAccount = async () => {
+      try {
+        const savedProfile = await AsyncStorage.getItem(PROFILE_KEY);
+
+        if (savedProfile) {
+          const parsed: Profile = JSON.parse(savedProfile);
+
+          setProfile(parsed);
+          setIdentifier(parsed.identifier || parsed.email || parsed.phone || '');
+          setHasAccount(true);
+        }
+      } catch (error) {
+        console.log('Аккаунтты жүктеу қатесі:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     loadAccount();
   }, []);
 
-  const loadAccount = async () => {
-    try {
-      const savedProfile = await AsyncStorage.getItem(PROFILE_KEY);
-      const savedPassword = await SecureStore.getItemAsync(PASSWORD_KEY);
-
-      if (savedProfile) {
-        const profile: Profile = JSON.parse(savedProfile);
-
-        const savedIdentifier =
-          profile.identifier ||
-          profile.phone ||
-          profile.email ||
-          '';
-
-        setName(profile.name || '');
-        setPhone(profile.phone || '');
-        setEmail(profile.email || '');
-        setIdentifier(savedIdentifier);
-
-        setHasAccount(Boolean(savedPassword && savedIdentifier));
-      } else {
-        setHasAccount(false);
-      }
-
-      setIsAuthenticated(false);
-    } catch (error) {
-      console.log('Аккаунтты жүктеу қатесі:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+  // Жаңа аккаунт тіркеу
   const setAccountData = async (
-    newIdentifier: string,
-    newPassword: string,
-    profileData?: {
-      name?: string;
-      phone?: string;
-      email?: string;
-    }
+    inputIdentifier: string,
+    password: string,
+    pin: string,
+    profileData: Profile
   ) => {
-    const cleanIdentifier = normalizeIdentifier(newIdentifier);
+    const cleanIdentifier = normalizeIdentifier(inputIdentifier);
 
-    if (!cleanIdentifier || !newPassword) {
-      throw new Error('Тіркелу мәліметтерін толтырыңыз');
-    }
-
-    if (newPassword.length < 6) {
-      throw new Error('Құпиясөз кемінде 6 таңбадан тұруы керек');
-    }
-
-    const savedProfile = await AsyncStorage.getItem(PROFILE_KEY);
-
-    const oldProfile: Profile = savedProfile
-      ? JSON.parse(savedProfile)
-      : {};
-
-    const updatedProfile: Profile = {
-      ...oldProfile,
-      name: profileData?.name?.trim() || oldProfile.name || '',
-      phone: profileData?.phone?.trim() || (
-        cleanIdentifier.includes('@') ? oldProfile.phone || '' : newIdentifier.trim()
-      ),
-      email: profileData?.email?.trim().toLowerCase() || (
-        cleanIdentifier.includes('@') ? cleanIdentifier : oldProfile.email || ''
-      ),
+    const updatedProfile = {
+      ...profileData,
       identifier: cleanIdentifier,
     };
 
@@ -167,23 +124,20 @@ export function AuthProvider({
       JSON.stringify(updatedProfile)
     );
 
-    await SecureStore.setItemAsync(
-      PASSWORD_KEY,
-      newPassword
-    );
+    await SecureStore.setItemAsync(PASSWORD_KEY, password);
+    await SecureStore.setItemAsync(PIN_KEY, pin);
 
-    setName(updatedProfile.name || '');
-    setPhone(updatedProfile.phone || '');
-    setEmail(updatedProfile.email || '');
+    setProfile(updatedProfile);
     setIdentifier(cleanIdentifier);
     setHasAccount(true);
     setIsAuthenticated(true);
   };
 
+  // Телефон/Gmail және құпиясөзді тексеру
   const loginWithPassword = async (
     inputIdentifier: string,
     inputPassword: string
-  ): Promise<boolean> => {
+  ) => {
     try {
       const savedProfile = await AsyncStorage.getItem(PROFILE_KEY);
       const savedPassword = await SecureStore.getItemAsync(PASSWORD_KEY);
@@ -192,150 +146,134 @@ export function AuthProvider({
         return false;
       }
 
-      const profile: Profile = JSON.parse(savedProfile);
+      const parsed: Profile = JSON.parse(savedProfile);
 
       const savedIdentifier = normalizeIdentifier(
-        profile.identifier ||
-        profile.phone ||
-        profile.email ||
-        ''
+        parsed.identifier || parsed.email || parsed.phone || ''
       );
 
       const enteredIdentifier = normalizeIdentifier(inputIdentifier);
 
       if (
-        enteredIdentifier === savedIdentifier &&
-        inputPassword === savedPassword
+        savedIdentifier !== enteredIdentifier ||
+        savedPassword !== inputPassword
       ) {
-        setIdentifier(savedIdentifier);
-        setName(profile.name || '');
-        setPhone(profile.phone || '');
-        setEmail(profile.email || '');
-        setHasAccount(true);
-        setIsAuthenticated(true);
-
-        return true;
+        return false;
       }
 
-      return false;
+      setProfile(parsed);
+      setIdentifier(savedIdentifier);
+
+      // PIN расталмайынша аккаунтқа кіргізбейміз
+      setIsAuthenticated(false);
+
+      return true;
     } catch (error) {
       console.log('Кіру қатесі:', error);
       return false;
     }
   };
 
+  // 4 таңбалы PIN-кодты тексеру
+  const verifyPin = async (inputPin: string) => {
+    try {
+      const savedPin = await SecureStore.getItemAsync(PIN_KEY);
+
+      if (!savedPin || savedPin !== inputPin) {
+        return false;
+      }
+
+      setIsAuthenticated(true);
+      return true;
+    } catch (error) {
+      console.log('PIN тексеру қатесі:', error);
+      return false;
+    }
+  };
+
+  // Аккаунттан шығу
   const logout = () => {
     setIsAuthenticated(false);
   };
 
+  // Құпиясөзді өзгерту
   const changePassword = async (
-    oldPass: string,
-    newPass: string
+    oldPassword: string,
+    newPassword: string
   ) => {
-    if (!oldPass || !newPass) {
-      return {
-        ok: false,
-        message: 'Барлық өрісті толтырыңыз',
-      };
+    const savedPassword = await SecureStore.getItemAsync(PASSWORD_KEY);
+
+    if (!savedPassword || savedPassword !== oldPassword) {
+      return false;
     }
 
-    const savedPassword =
-      await SecureStore.getItemAsync(PASSWORD_KEY);
-
-    if (oldPass !== savedPassword) {
-      return {
-        ok: false,
-        message: 'Ескі құпиясөз дұрыс емес',
-      };
-    }
-
-    if (newPass.length < 6) {
-      return {
-        ok: false,
-        message: 'Жаңа құпиясөз кемінде 6 таңбадан тұруы керек',
-      };
-    }
-
-    await SecureStore.setItemAsync(PASSWORD_KEY, newPass);
-
-    return {
-      ok: true,
-      message: 'Құпиясөз сәтті жаңартылды',
-    };
+    await SecureStore.setItemAsync(PASSWORD_KEY, newPassword);
+    return true;
   };
 
-  const sendRecoveryCode = (inputPhone: string) => {
-    const cleanInput = normalizeIdentifier(inputPhone);
-    const cleanSaved = normalizeIdentifier(phone);
+  // Құпиясөзді қалпына келтірудің жергілікті демо-коды
+  const sendRecoveryCode = async (inputIdentifier: string) => {
+    const savedProfile = await AsyncStorage.getItem(PROFILE_KEY);
 
-    if (!cleanInput) {
-      return {
-        ok: false,
-        message: 'Телефон нөмірін енгізіңіз',
-      };
+    if (!savedProfile) {
+      return '';
     }
 
-    if (cleanInput !== cleanSaved) {
-      return {
-        ok: false,
-        message: 'Телефон нөмірі сәйкес келмейді',
-      };
+    const parsed: Profile = JSON.parse(savedProfile);
+    const savedIdentifier = normalizeIdentifier(
+      parsed.identifier || parsed.email || parsed.phone || ''
+    );
+
+    if (savedIdentifier !== normalizeIdentifier(inputIdentifier)) {
+      return '';
     }
 
-    // Демонстрациялық код. Нақты SMS жіберілмейді.
-    const generatedCode = Math.floor(
-      1000 + Math.random() * 9000
-    ).toString();
+    const code = String(
+      Math.floor(100000 + Math.random() * 900000)
+    );
 
-    return {
-      ok: true,
-      code: generatedCode,
-      message: 'Демонстрациялық код жасалды',
-    };
+    setRecoveryCode(code);
+    setRecoveryIdentifier(savedIdentifier);
+
+    // Бұл код тек жергілікті тестілеуге арналған.
+    console.log('Демо қалпына келтіру коды:', code);
+
+    return code;
   };
 
   const resetPasswordWithCode = async (
-    inputCode: string,
-    expectedCode: string,
-    newPass: string
+    code: string,
+    newPassword: string
   ) => {
-    if (inputCode.trim() !== expectedCode) {
-      return {
-        ok: false,
-        message: 'Растау коды қате',
-      };
+    if (!recoveryCode || code !== recoveryCode) {
+      return false;
     }
 
-    if (newPass.length < 6) {
-      return {
-        ok: false,
-        message: 'Жаңа құпиясөз кемінде 6 таңбадан тұруы керек',
-      };
+    if (!recoveryIdentifier || newPassword.length < 6) {
+      return false;
     }
 
-    await SecureStore.setItemAsync(
-      PASSWORD_KEY,
-      newPass
-    );
+    await SecureStore.setItemAsync(PASSWORD_KEY, newPassword);
 
-    return {
-      ok: true,
-      message: 'Жаңа құпиясөз сақталды',
-    };
+    setRecoveryCode('');
+    setRecoveryIdentifier('');
+
+    return true;
   };
 
   return (
     <AuthContext.Provider
       value={{
-        phone,
-        email,
-        name,
+        name: profile.name,
+        phone: profile.phone,
+        email: profile.email,
         identifier,
         hasAccount,
         isAuthenticated,
         isLoading,
         setAccountData,
         loginWithPassword,
+        verifyPin,
         logout,
         changePassword,
         sendRecoveryCode,
@@ -351,9 +289,7 @@ export function useAuth() {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error(
-      'useAuth must be used inside AuthProvider'
-    );
+    throw new Error('useAuth AuthProvider ішінде қолданылуы керек');
   }
 
   return context;

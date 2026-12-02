@@ -99,12 +99,9 @@ export default function ProfileScreen({ navigation }: any) {
     navigation.navigate(screen);
   };
 
+  // Басты бетке қайту
   const handleGoBack = () => {
-    if (navigation.canGoBack()) {
-      navigation.goBack();
-    } else {
-      navigation.navigate('Main', { screen: 'Home' });
-    }
+    navigation.navigate('Home');
   };
 
   const handleLogout = () => {
@@ -129,7 +126,7 @@ export default function ProfileScreen({ navigation }: any) {
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
 
-        {/* Артқа қайту батырмасы */}
+        {/* Артқа қайту */}
         <View style={styles.topBar}>
           <TouchableOpacity
             style={styles.backButton}

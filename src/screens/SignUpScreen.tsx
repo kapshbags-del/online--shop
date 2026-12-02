@@ -6,13 +6,11 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ScrollView,
   Alert,
+  ScrollView,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
 } from 'react-native';
-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
@@ -24,45 +22,47 @@ export default function SignUpScreen({ navigation }: any) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [pin, setPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleRegister = async () => {
+  const handleSignUp = async () => {
     const cleanName = name.trim();
     const cleanIdentifier = identifier.trim();
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanIdentifier);
 
-    if (!cleanName || !cleanIdentifier || !password || !confirmPassword) {
-      Alert.alert('Қате', 'Барлық өрістерді толтырыңыз.');
+    const normalizedIdentifier = isEmail
+      ? cleanIdentifier.toLowerCase()
+      : cleanIdentifier.replace(/\D/g, '');
+
+    if (!cleanName || !cleanIdentifier || !password ||
+        !confirmPassword || !pin || !confirmPin) {
+      Alert.alert('Ескерту', 'Барлық жолды толтырыңыз.');
       return;
     }
 
-    const isEmail = cleanIdentifier.includes('@');
-
-    if (isEmail) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-      if (!emailRegex.test(cleanIdentifier)) {
-        Alert.alert('Қате', 'Gmail мекенжайын дұрыс енгізіңіз.');
-        return;
-      }
-    } else {
-      const digits = cleanIdentifier.replace(/\D/g, '');
-
-      if (digits.length < 10) {
-        Alert.alert('Қате', 'Телефон нөмірін дұрыс енгізіңіз.');
-        return;
-      }
+    if (!isEmail && normalizedIdentifier.length < 10) {
+      Alert.alert('Қате', 'Телефон нөмірін дұрыс енгізіңіз.');
+      return;
     }
 
     if (password.length < 6) {
-      Alert.alert('Қате', 'Пароль кемінде 6 таңбадан тұруы керек.');
+      Alert.alert('Қате', 'Құпиясөз кемінде 6 таңба болуы керек.');
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert('Қате', 'Парольдер бірдей емес.');
+      Alert.alert('Қате', 'Құпиясөздер сәйкес емес.');
+      return;
+    }
+
+    if (!/^\d{4}$/.test(pin)) {
+      Alert.alert('Қате', 'PIN-код 4 саннан тұруы керек.');
+      return;
+    }
+
+    if (pin !== confirmPin) {
+      Alert.alert('Қате', 'PIN-кодтар сәйкес емес.');
       return;
     }
 
@@ -70,28 +70,20 @@ export default function SignUpScreen({ navigation }: any) {
       setLoading(true);
 
       await setAccountData(
-        cleanIdentifier,
+        normalizedIdentifier,
         password,
+        pin,
         {
           name: cleanName,
-          phone: isEmail ? '' : cleanIdentifier,
-          email: isEmail ? cleanIdentifier : '',
+          phone: isEmail ? '' : normalizedIdentifier,
+          email: isEmail ? normalizedIdentifier : '',
         }
       );
 
-      Alert.alert(
-        'Сәтті!',
-        'Тіркелу аяқталды. Қош келдіңіз!',
-        [
-          {
-            text: 'Жалғастыру',
-            onPress: () => navigation.replace('Main'),
-          },
-        ]
-      );
+      navigation.replace('Main');
     } catch (error) {
-      console.error('Тіркелу қатесі:', error);
-      Alert.alert('Қате', 'Тіркелу кезінде қате пайда болды.');
+      Alert.alert('Қате', 'Тіркелу сәтсіз аяқталды.');
+      console.log(error);
     } finally {
       setLoading(false);
     }
@@ -104,128 +96,95 @@ export default function SignUpScreen({ navigation }: any) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
           <TouchableOpacity
-            style={styles.backButton}
             onPress={() => navigation.goBack()}
+            style={styles.back}
           >
-            <Ionicons name="arrow-back" size={25} color="#222" />
+            <Ionicons name="arrow-back" size={25} color="#26382D" />
           </TouchableOpacity>
 
-          <View style={styles.logoContainer}>
-            <Text style={styles.logo}>🛒</Text>
-            <Text style={styles.brand}>ҮШ ҚЫЗ MARKET</Text>
-          </View>
-
+          <Text style={styles.logo}>🛒</Text>
           <Text style={styles.title}>Тіркелу</Text>
-          <Text style={styles.subtitle}>
-            Жеке аккаунтыңызды жасаңыз
-          </Text>
+          <Text style={styles.subtitle}>ҮШ ҚЫЗ MARKET</Text>
 
           <Text style={styles.label}>Аты-жөніңіз</Text>
-          <View style={styles.inputContainer}>
-            <Ionicons name="person-outline" size={20} color="#777" />
-            <TextInput
-              style={styles.input}
-              placeholder="Атыңызды енгізіңіз"
-              value={name}
-              onChangeText={setName}
-              autoCapitalize="words"
-            />
-          </View>
+          <TextInput
+            style={styles.input}
+            placeholder="Атыңызды енгізіңіз"
+            value={name}
+            onChangeText={setName}
+          />
 
           <Text style={styles.label}>Телефон немесе Gmail</Text>
-          <View style={styles.inputContainer}>
-            <Ionicons name="person-circle-outline" size={20} color="#777" />
-            <TextInput
-              style={styles.input}
-              placeholder="Телефон нөмірі немесе Gmail"
-              value={identifier}
-              onChangeText={setIdentifier}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoCorrect={false}
-            />
-          </View>
+          <TextInput
+            style={styles.input}
+            placeholder="Телефон немесе Gmail"
+            value={identifier}
+            onChangeText={setIdentifier}
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
 
-          <Text style={styles.label}>Пароль ойлап табыңыз</Text>
-          <View style={styles.inputContainer}>
-            <Ionicons name="lock-closed-outline" size={20} color="#777" />
-            <TextInput
-              style={styles.input}
-              placeholder="Кемінде 6 таңба"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-            />
-            <TouchableOpacity
-              onPress={() => setShowPassword(!showPassword)}
-            >
-              <Ionicons
-                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                size={21}
-                color="#777"
-              />
-            </TouchableOpacity>
-          </View>
+          <Text style={styles.label}>Құпиясөз</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Кемінде 6 таңба"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+          />
 
-          <Text style={styles.label}>Парольді қайталаңыз</Text>
-          <View style={styles.inputContainer}>
-            <Ionicons name="lock-closed-outline" size={20} color="#777" />
-            <TextInput
-              style={styles.input}
-              placeholder="Парольді қайта енгізіңіз"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              secureTextEntry={!showConfirmPassword}
-              autoCapitalize="none"
-            />
-            <TouchableOpacity
-              onPress={() =>
-                setShowConfirmPassword(!showConfirmPassword)
-              }
-            >
-              <Ionicons
-                name={
-                  showConfirmPassword
-                    ? 'eye-off-outline'
-                    : 'eye-outline'
-                }
-                size={21}
-                color="#777"
-              />
-            </TouchableOpacity>
-          </View>
+          <Text style={styles.label}>Құпиясөзді қайталаңыз</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Құпиясөзді қайталаңыз"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secureTextEntry
+          />
+
+          <Text style={styles.label}>4 таңбалы PIN-код</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="PIN-код"
+            value={pin}
+            onChangeText={(v) => setPin(v.replace(/\D/g, '').slice(0, 4))}
+            keyboardType="number-pad"
+            secureTextEntry
+            maxLength={4}
+          />
+
+          <Text style={styles.label}>PIN-кодты қайталаңыз</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="PIN-кодты қайталаңыз"
+            value={confirmPin}
+            onChangeText={(v) => setConfirmPin(v.replace(/\D/g, '').slice(0, 4))}
+            keyboardType="number-pad"
+            secureTextEntry
+            maxLength={4}
+          />
 
           <TouchableOpacity
-            style={[
-              styles.registerButton,
-              loading && styles.disabledButton,
-            ]}
-            onPress={handleRegister}
+            style={styles.button}
+            onPress={handleSignUp}
             disabled={loading}
           >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.registerButtonText}>Тіркелу</Text>
-            )}
+            <Text style={styles.buttonText}>
+              {loading ? 'Тіркелуде...' : 'Тіркелу'}
+            </Text>
           </TouchableOpacity>
 
-          <View style={styles.loginRow}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Login')}
+          >
             <Text style={styles.loginText}>
-              Аккаунтыңыз бар ма?
+              Аккаунтыңыз бар ма? Кіру
             </Text>
-
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Login')}
-            >
-              <Text style={styles.loginLink}> Кіру</Text>
-            </TouchableOpacity>
-          </View>
+          </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -235,95 +194,66 @@ export default function SignUpScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#F7F8F5',
   },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 25,
-    paddingBottom: 35,
+  content: {
+    padding: 24,
+    paddingBottom: 40,
   },
-  backButton: {
-    marginTop: 10,
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-  },
-  logoContainer: {
-    alignItems: 'center',
-    marginTop: 15,
-    marginBottom: 25,
+  back: {
+    marginBottom: 20,
   },
   logo: {
-    fontSize: 55,
-  },
-  brand: {
-    fontSize: 21,
-    fontWeight: 'bold',
-    color: '#27834A',
-    marginTop: 5,
+    fontSize: 48,
+    textAlign: 'center',
   },
   title: {
     fontSize: 29,
     fontWeight: 'bold',
-    color: '#222',
-    marginBottom: 7,
+    color: '#1D3326',
+    textAlign: 'center',
+    marginTop: 12,
   },
   subtitle: {
     fontSize: 15,
-    color: '#888',
-    marginBottom: 25,
+    color: '#25864B',
+    textAlign: 'center',
+    marginBottom: 20,
   },
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-    marginTop: 15,
-  },
-  inputContainer: {
-    height: 55,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fafafa',
+    color: '#26382D',
+    marginTop: 13,
+    marginBottom: 7,
   },
   input: {
-    flex: 1,
-    marginLeft: 10,
+    height: 52,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E1E7DF',
+    borderRadius: 13,
+    paddingHorizontal: 15,
     fontSize: 15,
     color: '#222',
   },
-  registerButton: {
+  button: {
     height: 55,
-    backgroundColor: '#27834A',
-    borderRadius: 12,
-    alignItems: 'center',
+    backgroundColor: '#25864B',
+    borderRadius: 14,
     justifyContent: 'center',
-    marginTop: 30,
+    alignItems: 'center',
+    marginTop: 28,
   },
-  disabledButton: {
-    opacity: 0.7,
-  },
-  registerButtonText: {
-    color: '#fff',
+  buttonText: {
+    color: '#FFFFFF',
     fontSize: 17,
     fontWeight: 'bold',
   },
-  loginRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 22,
-  },
   loginText: {
-    color: '#777',
-    fontSize: 14,
-  },
-  loginLink: {
-    color: '#27834A',
-    fontSize: 14,
-    fontWeight: 'bold',
+    textAlign: 'center',
+    color: '#25864B',
+    marginTop: 22,
+    fontWeight: '600',
   },
 });

@@ -1,7 +1,6 @@
+ import React, { useCallback, useState } from 'react';
 
-import React, { useCallback, useState } from 'react';
-
-import {
+ import {
   View,
   Text,
   TouchableOpacity,
@@ -74,6 +73,14 @@ export default function OrdersScreen({ navigation }: any) {
       loadOrders();
     }, [])
   );
+
+  const handleGoBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Main', { screen: 'Profile' });
+    }
+  };
 
   const formatPrice = (price: number | string | undefined) => {
     const value = Number(
@@ -150,6 +157,18 @@ export default function OrdersScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Артқа қайту батырмасы */}
+      <View style={styles.topBar}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={handleGoBack}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="arrow-back" size={20} color="#222" />
+          <Text style={styles.backButtonText}>Артқа</Text>
+        </TouchableOpacity>
+      </View>
+
       <View style={styles.header}>
         <View>
           <Text style={styles.headerTitle}>
@@ -361,9 +380,33 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8F9F8',
   },
 
+  topBar: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    gap: 6,
+  },
+
+  backButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#222',
+  },
+
   header: {
     paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingTop: 10,
     paddingBottom: 18,
     flexDirection: 'row',
     justifyContent: 'space-between',

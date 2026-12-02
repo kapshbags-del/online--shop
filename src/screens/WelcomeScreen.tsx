@@ -1,50 +1,71 @@
+
 import React from 'react';
 import {
-  SafeAreaView,
   View,
   Text,
-  Image,
   TouchableOpacity,
   StyleSheet,
+  StatusBar,
+  ScrollView,
 } from 'react-native';
 
-const GROCERY_IMAGE_URI =
-  'https://images.unsplash.com/photo-1542838132-92c53300491e?w=600';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 
-export default function WelcomeScreen({ navigation, onGetStarted }) {
-  const handleStart = () => {
-    if (onGetStarted) {
-      onGetStarted();
-    } else if (navigation) {
-      // Егер алдымен кіру бетіне апарғыңыз келсе 'Login' деп жазыңыз
-      navigation.replace('Main');
-    }
-  };
-
+export default function WelcomeScreen({ navigation }: any) {
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <View style={styles.imageCard}>
-          <Image
-            source={{ uri: GROCERY_IMAGE_URI }}
-            style={styles.heroImage}
-            resizeMode="cover"
-          />
+      <StatusBar barStyle="dark-content" />
+
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.logoContainer}>
+          <View style={styles.logoCircle}>
+            <Ionicons name="basket" size={75} color="#53B175" />
+          </View>
+
+          <Text style={styles.logoText}>ҮШ ҚЫЗ MARKET</Text>
+          <Text style={styles.subtitle}>Жаңа өнімдер — әрқашан қолжетімді!</Text>
         </View>
 
-        <Text style={styles.title}>Онлайн Азық-түлік</Text>
-        <Text style={styles.subtitle}>
-          Балғын азық-түлік үйіңізге дейін жеткізіледі
-        </Text>
-      </View>
+        <View style={styles.textContainer}>
+          <Text style={styles.title}>Қош келдіңіз!</Text>
 
-      <TouchableOpacity
-        style={styles.startButton}
-        activeOpacity={0.8}
-        onPress={handleStart}
-      >
-        <Text style={styles.startButtonText}>Бастау</Text>
-      </TouchableOpacity>
+          <Text style={styles.description}>
+            Сүйікті өнімдеріңізді таңдап, тапсырысыңызды
+            ыңғайлы түрде рәсімдеңіз.
+          </Text>
+        </View>
+
+        <View style={styles.buttons}>
+          <TouchableOpacity
+            style={styles.loginButton}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('Login')}
+          >
+            <Text style={styles.loginText}>Кіру</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.registerButton}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('SignUp')}
+          >
+            <Text style={styles.registerText}>Тіркелу</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.guestButton}
+            onPress={() => navigation.replace('Main')}
+          >
+            <Text style={styles.guestText}>
+              Қонақ ретінде жалғастыру
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -52,52 +73,105 @@ export default function WelcomeScreen({ navigation, onGetStarted }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 32,
+    backgroundColor: '#F3F8F1',
   },
-  content: {
-    flex: 1,
+
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'space-evenly',
+    paddingHorizontal: 25,
+    paddingVertical: 25,
+  },
+
+  logoContainer: {
     alignItems: 'center',
+  },
+
+  logoCircle: {
+    width: 145,
+    height: 145,
+    borderRadius: 75,
+    backgroundColor: '#E1F1E5',
     justifyContent: 'center',
-  },
-  imageCard: {
-    width: 190,
-    height: 190,
-    borderRadius: 28,
-    overflow: 'hidden',
-    backgroundColor: '#F0FDF4',
-    marginBottom: 28,
-  },
-  heroImage: {
-    width: '100%',
-    height: '100%',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#22A852',
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#6B7280',
-    textAlign: 'center',
-    marginTop: 10,
-    lineHeight: 22,
-    paddingHorizontal: 16,
-  },
-  startButton: {
-    backgroundColor: '#22A852',
-    paddingVertical: 16,
-    borderRadius: 16,
     alignItems: 'center',
+    marginBottom: 20,
+  },
+
+  logoText: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: '#2E7D32',
+  },
+
+  subtitle: {
+    fontSize: 14,
+    color: '#829080',
+    marginTop: 10,
+  },
+
+  textContainer: {
+    alignItems: 'center',
+    marginVertical: 25,
+  },
+
+  title: {
+    fontSize: 30,
+    fontWeight: 'bold',
+    color: '#263328',
     marginBottom: 12,
   },
-  startButtonText: {
+
+  description: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#718071',
+    textAlign: 'center',
+  },
+
+  buttons: {
+    width: '100%',
+    gap: 15,
+  },
+
+  loginButton: {
+    height: 58,
+    backgroundColor: '#53B175',
+    borderRadius: 15,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  loginText: {
     color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+
+  registerButton: {
+    height: 58,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#53B175',
+    borderRadius: 15,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  registerText: {
+    color: '#53B175',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+
+  guestButton: {
+    height: 45,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  guestText: {
+    color: '#718071',
+    fontSize: 15,
+    fontWeight: '600',
   },
 });

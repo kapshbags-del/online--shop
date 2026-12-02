@@ -1,16 +1,51 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+
 import {
-  SafeAreaView,
   View,
   Text,
   TextInput,
   ScrollView,
   TouchableOpacity,
   StyleSheet,
+  FlatList,
+  Alert,
+  Image,
+  ActivityIndicator,
 } from 'react-native';
 
-import { useCart } from '../context/CartContext';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+
+import {
+  useCart,
+  CartProduct,
+} from '../context/CartContext';
+
+import {
+  getProducts,
+  ApiProduct,
+} from '../services/productApi';
+
+import type { CompositeScreenProps } from '@react-navigation/native';
+
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+
+import type {
+  MainTabParamList,
+  RootStackParamList,
+} from '../../App';
+
+type Props = CompositeScreenProps<
+  NativeStackScreenProps<MainTabParamList, 'Products'>,
+  NativeStackScreenProps<RootStackParamList>
+>;
+
+type Product = CartProduct & {
+  category: string;
+  image: string;
+  description: string;
+};
 
 const CATEGORIES = [
   'Барлығы',
@@ -30,427 +65,565 @@ const CATEGORIES = [
   'Дайын тағамдар',
 ];
 
-const PRODUCTS = [
-  // Сүт өнімдері
-  { id: 1, name: 'Сүт 3,2%', price: 520, image: '🥛', category: 'Сүт өнімдері' },
-  { id: 2, name: 'Айран', price: 450, image: '🥛', category: 'Сүт өнімдері' },
-  { id: 3, name: 'Йогурт', price: 390, image: '🍶', category: 'Сүт өнімдері' },
-  { id: 4, name: 'Сары май', price: 899, image: '🧈', category: 'Сүт өнімдері' },
+function getKazakhCategory(product: ApiProduct): string {
+  const text = (
+    product.title + ' ' +
+    product.description + ' ' +
+    product.category
+  ).toLowerCase();
 
-  // Нан өнімдері
-  { id: 5, name: 'Ақ нан', price: 220, image: '🍞', category: 'Нан өнімдері' },
-  { id: 6, name: 'Қара нан', price: 250, image: '🥖', category: 'Нан өнімдері' },
-  { id: 7, name: 'Батон', price: 280, image: '🥐', category: 'Нан өнімдері' },
-  { id: 8, name: 'Тоқаш', price: 180, image: '🥯', category: 'Нан өнімдері' },
+  if (/milk|cheese|yogurt|butter|cream/.test(text)) {
+    return 'Сүт өнімдері';
+  }
 
-  // Жеміс-жидек
-  { id: 9, name: 'Қызыл алма', price: 499, image: '🍎', category: 'Жеміс-жидек' },
-  { id: 10, name: 'Банан', price: 690, image: '🍌', category: 'Жеміс-жидек' },
-  { id: 11, name: 'Апельсин', price: 750, image: '🍊', category: 'Жеміс-жидек' },
-  { id: 12, name: 'Құлпынай', price: 1200, image: '🍓', category: 'Жеміс-жидек' },
+  if (/bread|bakery|croissant|bagel/.test(text)) {
+    return 'Нан өнімдері';
+  }
 
-  // Көкөністер
-  { id: 13, name: 'Қияр', price: 580, image: '🥒', category: 'Көкөністер' },
-  { id: 14, name: 'Қызанақ', price: 650, image: '🍅', category: 'Көкөністер' },
-  { id: 15, name: 'Картоп', price: 250, image: '🥔', category: 'Көкөністер' },
-  { id: 16, name: 'Сәбіз', price: 220, image: '🥕', category: 'Көкөністер' },
+  if (/apple|banana|orange|fruit|grape|mango/.test(text)) {
+    return 'Жеміс-жидек';
+  }
 
-  // Ет пен құс
-  { id: 17, name: 'Тауық еті', price: 1800, image: '🍗', category: 'Ет пен құс' },
-  { id: 18, name: 'Сиыр еті', price: 3200, image: '🥩', category: 'Ет пен құс' },
-  { id: 19, name: 'Фарш', price: 2100, image: '🥩', category: 'Ет пен құс' },
-  { id: 20, name: 'Тауық қанаты', price: 1450, image: '🍗', category: 'Ет пен құс' },
+  if (/vegetable|potato|tomato|carrot|cucumber/.test(text)) {
+    return 'Көкөністер';
+  }
 
-  // Балық
-  { id: 21, name: 'Албырт балығы', price: 4500, image: '🐟', category: 'Балық' },
-  { id: 22, name: 'Сазан', price: 1900, image: '🐠', category: 'Балық' },
-  { id: 23, name: 'Тунец', price: 2300, image: '🐟', category: 'Балық' },
-  { id: 24, name: 'Асшаян', price: 2800, image: '🦐', category: 'Балық' },
+  if (/meat|chicken|beef|pork/.test(text)) {
+    return 'Ет пен құс';
+  }
 
-  // Тәттілер
-  { id: 25, name: 'Шоколад', price: 599, image: '🍫', category: 'Тәттілер' },
-  { id: 26, name: 'Кәмпит', price: 850, image: '🍬', category: 'Тәттілер' },
-  { id: 27, name: 'Печенье', price: 450, image: '🍪', category: 'Тәттілер' },
-  { id: 28, name: 'Торт', price: 2500, image: '🎂', category: 'Тәттілер' },
+  if (/fish|salmon|tuna|shrimp/.test(text)) {
+    return 'Балық';
+  }
 
-  // Кофе мен шай
-  { id: 29, name: 'Қара шай', price: 650, image: '🍵', category: 'Кофе мен шай' },
-  { id: 30, name: 'Жасыл шай', price: 790, image: '🍵', category: 'Кофе мен шай' },
-  { id: 31, name: 'Еритін кофе', price: 1490, image: '☕', category: 'Кофе мен шай' },
-  { id: 32, name: 'Капучино', price: 1200, image: '☕', category: 'Кофе мен шай' },
+  if (/chocolate|candy|cake|cookie|sweet/.test(text)) {
+    return 'Тәттілер';
+  }
 
-  // Сусындар
-  { id: 33, name: 'Апельсин шырыны', price: 390, image: '🧃', category: 'Сусындар' },
-  { id: 34, name: 'Кола', price: 550, image: '🥤', category: 'Сусындар' },
-  { id: 35, name: 'Минералды су', price: 250, image: '💧', category: 'Сусындар' },
-  { id: 36, name: 'Лимонад', price: 450, image: '🍹', category: 'Сусындар' },
+  if (/coffee|tea|espresso|cappuccino/.test(text)) {
+    return 'Кофе мен шай';
+  }
 
-  // Жұмыртқа
-  { id: 37, name: 'Тауық жұмыртқасы', price: 640, image: '🥚', category: 'Жұмыртқа' },
-  { id: 38, name: 'Үй жұмыртқасы', price: 850, image: '🥚', category: 'Жұмыртқа' },
-  { id: 39, name: 'Бөдене жұмыртқасы', price: 750, image: '🥚', category: 'Жұмыртқа' },
-  { id: 40, name: 'Жұмыртқа 30 дана', price: 1650, image: '🥚', category: 'Жұмыртқа' },
+  if (/juice|water|drink|soda|lemonade/.test(text)) {
+    return 'Сусындар';
+  }
 
-  // Ірімшік
-  { id: 41, name: 'Қатты ірімшік', price: 1800, image: '🧀', category: 'Ірімшік' },
-  { id: 42, name: 'Моцарелла', price: 1500, image: '🧀', category: 'Ірімшік' },
-  { id: 43, name: 'Сүзбе ірімшік', price: 950, image: '🧀', category: 'Ірімшік' },
-  { id: 44, name: 'Балқытылған ірімшік', price: 650, image: '🧀', category: 'Ірімшік' },
+  if (/egg/.test(text)) {
+    return 'Жұмыртқа';
+  }
 
-  // Мұздатылған өнімдер
-  { id: 45, name: 'Балмұздақ', price: 650, image: '🍦', category: 'Мұздатылған өнімдер' },
-  { id: 46, name: 'Мұздатылған пицца', price: 1590, image: '🍕', category: 'Мұздатылған өнімдер' },
-  { id: 47, name: 'Тұшпара', price: 1250, image: '🥟', category: 'Мұздатылған өнімдер' },
-  { id: 48, name: 'Мұздатылған көкөніс', price: 890, image: '🥦', category: 'Мұздатылған өнімдер' },
+  if (/cheese|mozzarella/.test(text)) {
+    return 'Ірімшік';
+  }
 
-  // Тұрмыстық заттар
-  { id: 49, name: 'Сұйық сабын', price: 650, image: '🧼', category: 'Тұрмыстық заттар' },
-  { id: 50, name: 'Ыдыс жуғыш зат', price: 750, image: '🧴', category: 'Тұрмыстық заттар' },
-  { id: 51, name: 'Қағаз майлық', price: 350, image: '🧻', category: 'Тұрмыстық заттар' },
-  { id: 52, name: 'Тіс пастасы', price: 590, image: '🪥', category: 'Тұрмыстық заттар' },
+  if (/frozen|dumpling|pizza|ice cream/.test(text)) {
+    return 'Мұздатылған өнімдер';
+  }
 
-  // Дайын тағамдар
-  { id: 53, name: 'Пицца', price: 1590, image: '🍕', category: 'Дайын тағамдар' },
-  { id: 54, name: 'Бургер', price: 1290, image: '🍔', category: 'Дайын тағамдар' },
-  { id: 55, name: 'Суши', price: 2200, image: '🍣', category: 'Дайын тағамдар' },
-  { id: 56, name: 'Сэндвич', price: 850, image: '🥪', category: 'Дайын тағамдар' },
-];
+  if (/soap|detergent|towel|toothpaste/.test(text)) {
+    return 'Тұрмыстық заттар';
+  }
+
+  if (/burger|sandwich|salad|ready meal/.test(text)) {
+    return 'Дайын тағамдар';
+  }
+
+  return 'Тұрмыстық заттар';
+}
+
+function convertProduct(item: ApiProduct): Product {
+  return {
+    id: item.id,
+    name: item.title,
+    price: Math.round(item.price * 500),
+    image: item.thumbnail,
+    category: getKazakhCategory(item),
+    description: item.description,
+  };
+}
 
 export default function ProductsScreen({
   navigation,
   route,
-  onAddToCart,
-  onBack,
-}) {
+}: Props) {
   const {
     addToCart,
+    toggleFavourite,
     favouriteItems,
-    addToFavorites,
-    removeFromFavorites,
   } = useCart();
 
-  const initialCategory = route?.params?.selectedCategory || 'Барлығы';
+  const [products, setProducts] = useState<Product[]>([]);
+
+  const [selectedCategory, setSelectedCategory] =
+    useState<string>(
+      route.params?.selectedCategory || 'Барлығы'
+    );
 
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [addedIds, setAddedIds] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  // Басты беттен жаңа санат келгенде жаңарту
-  useEffect(() => {
-    const category = route?.params?.selectedCategory;
-    if (category) {
-      setSelectedCategory(category);
+  const loadProducts = async () => {
+    try {
+      setLoading(true);
+      setError('');
+
+      const apiProducts = await getProducts();
+
+      const convertedProducts = apiProducts.map(convertProduct);
+
+      setProducts(convertedProducts);
+    } catch (err) {
+      console.log('API қатесі:', err);
+      setError('Тауарларды жүктеу мүмкін болмады.');
+    } finally {
+      setLoading(false);
     }
-  }, [route?.params?.selectedCategory]);
+  };
 
-  const filteredProducts = PRODUCTS.filter((item) => {
-    const matchesSearch = item.name
+  useEffect(() => {
+    loadProducts();
+  }, []);
+
+  useEffect(() => {
+    if (route.params?.selectedCategory) {
+      setSelectedCategory(route.params.selectedCategory);
+    }
+  }, [route.params?.selectedCategory]);
+
+  const filteredProducts = products.filter((product) => {
+    const matchesCategory =
+      selectedCategory === 'Барлығы' ||
+      product.category === selectedCategory;
+
+    const matchesSearch = product.name
       .toLowerCase()
       .includes(search.toLowerCase());
 
-    const matchesCategory =
-      selectedCategory === 'Барлығы' ||
-      item.category === selectedCategory;
-
-    return matchesSearch && matchesCategory;
+    return matchesCategory && matchesSearch;
   });
 
-  const handleAdd = (item) => {
-    const product = {
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      image: item.image,
-    };
-
+  const handleAddToCart = (product: Product) => {
     addToCart(product);
 
-    if (onAddToCart) {
-      onAddToCart(product);
-    }
-
-    setAddedIds((prev) =>
-      prev.includes(item.id) ? prev : [...prev, item.id]
+    Alert.alert(
+      'Себет',
+      `${product.name} себетке қосылды`
     );
   };
 
-  const handleFavourite = (item) => {
-    const exists = favouriteItems.some(
+  const handleFavourite = (product: Product) => {
+    toggleFavourite(product);
+  };
+
+  const renderProduct = ({
+    item,
+  }: {
+    item: Product;
+  }) => {
+    const isFavourite = favouriteItems.some(
       (product) => product.id === item.id
     );
 
-    if (exists) {
-      removeFromFavorites(item.id);
-    } else {
-      addToFavorites({
-        id: item.id,
-        name: item.name,
-        price: item.price,
-        image: item.image,
-      });
-    }
+    return (
+      <View style={styles.productCard}>
+        <TouchableOpacity
+          style={styles.heartButton}
+          onPress={() => handleFavourite(item)}
+        >
+          <Ionicons
+            name={isFavourite ? 'heart' : 'heart-outline'}
+            size={22}
+            color={isFavourite ? '#E74C3C' : '#777'}
+          />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.productImage}
+          onPress={() =>
+            navigation.navigate('ProductDetails', {
+              product: item,
+            })
+          }
+        >
+          <Image
+            source={{ uri: item.image }}
+            style={styles.apiImage}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
+
+        <Text
+          style={styles.productName}
+          numberOfLines={2}
+        >
+          {item.name}
+        </Text>
+
+        <Text
+          style={styles.productDescription}
+          numberOfLines={2}
+        >
+          {item.description}
+        </Text>
+
+        <View style={styles.bottomRow}>
+          <Text style={styles.price}>
+            {item.price.toLocaleString('kk-KZ')} ₸
+          </Text>
+
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={() => handleAddToCart(item)}
+          >
+            <Ionicons
+              name="add"
+              size={23}
+              color="#FFFFFF"
+            />
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView
-        style={styles.container}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.headerRow}>
-          {onBack ? (
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={onBack}
-            >
-              <Text style={styles.backText}>‹ Артқа</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.placeholder} />
-          )}
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Тауарлар</Text>
 
-          <Text style={styles.title}>Тауарлар</Text>
-          <View style={styles.placeholder} />
-        </View>
+        <Text style={styles.headerSubtitle}>
+          Қажетті тауарыңды таңда
+        </Text>
+      </View>
+
+      <View style={styles.searchBox}>
+        <Ionicons
+          name="search"
+          size={21}
+          color="#777"
+        />
 
         <TextInput
-          style={styles.search}
+          style={styles.searchInput}
           placeholder="Тауар іздеу..."
-          placeholderTextColor="#7C7C7C"
           value={search}
           onChangeText={setSearch}
         />
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.categoryScroll}
-        >
-          {CATEGORIES.map((cat) => {
-            const active = selectedCategory === cat;
-
-            return (
-              <TouchableOpacity
-                key={cat}
-                style={[
-                  styles.categoryChip,
-                  active && styles.categoryChipActive,
-                ]}
-                onPress={() => setSelectedCategory(cat)}
-              >
-                <Text
-                  style={[
-                    styles.categoryChipText,
-                    active && styles.categoryChipTextActive,
-                  ]}
-                >
-                  {cat}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        <View style={styles.resultHeader}>
-          <Text style={styles.resultText}>
-            {selectedCategory}
-          </Text>
-          <Text style={styles.countText}>
-            {filteredProducts.length} тауар
-          </Text>
-        </View>
-
-        <View style={styles.grid}>
-          {filteredProducts.map((item) => {
-            const isAdded = addedIds.includes(item.id);
-
-            const isFavourite = favouriteItems.some(
-              (product) => product.id === item.id
-            );
-
-            return (
-              <View style={styles.card} key={item.id}>
-                <TouchableOpacity
-                  style={styles.heartButton}
-                  onPress={() => handleFavourite(item)}
-                >
-                  <Text style={styles.heart}>
-                    {isFavourite ? '❤️' : '🤍'}
-                  </Text>
-                </TouchableOpacity>
-
-                <Text style={styles.image}>{item.image}</Text>
-
-                <Text style={styles.name} numberOfLines={2}>
-                  {item.name}
-                </Text>
-
-                <Text style={styles.price}>
-                  {item.price.toLocaleString('kk-KZ')} ₸
-                </Text>
-
-                <TouchableOpacity
-                  style={[
-                    styles.button,
-                    isAdded && styles.buttonAdded,
-                  ]}
-                  onPress={() => handleAdd(item)}
-                >
-                  <Text style={styles.buttonText}>
-                    {isAdded ? 'Қосылды ✓' : 'Қосу +'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            );
-          })}
-        </View>
-
-        {filteredProducts.length === 0 && (
-          <Text style={styles.emptyText}>
-            Тауар табылмады
-          </Text>
+        {search.length > 0 && (
+          <TouchableOpacity
+            onPress={() => setSearch('')}
+          >
+            <Ionicons
+              name="close-circle"
+              size={21}
+              color="#777"
+            />
+          </TouchableOpacity>
         )}
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.categoryScroll}
+      >
+        {CATEGORIES.map((category) => (
+          <TouchableOpacity
+            key={category}
+            style={[
+              styles.categoryButton,
+              selectedCategory === category &&
+                styles.selectedCategory,
+            ]}
+            onPress={() => setSelectedCategory(category)}
+          >
+            <Text
+              style={[
+                styles.categoryText,
+                selectedCategory === category &&
+                  styles.selectedCategoryText,
+              ]}
+            >
+              {category}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </ScrollView>
+
+      <View style={styles.resultHeader}>
+        <Text style={styles.resultTitle}>
+          {selectedCategory}
+        </Text>
+
+        <Text style={styles.resultCount}>
+          {filteredProducts.length} тауар
+        </Text>
+      </View>
+
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator
+            size="large"
+            color="#53B175"
+          />
+
+          <Text style={styles.loadingText}>
+            API-ден тауарлар жүктелуде...
+          </Text>
+        </View>
+      ) : error ? (
+        <View style={styles.center}>
+          <Ionicons
+            name="cloud-offline-outline"
+            size={45}
+            color="#999"
+          />
+
+          <Text style={styles.errorText}>
+            {error}
+          </Text>
+
+          <TouchableOpacity
+            style={styles.retryButton}
+            onPress={loadProducts}
+          >
+            <Text style={styles.retryText}>
+              Қайталап көру
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredProducts}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={renderProduct}
+          numColumns={2}
+          columnWrapperStyle={styles.productRow}
+          contentContainerStyle={styles.productList}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>
+              Бұл санатта тауар табылмады
+            </Text>
+          }
+        />
+      )}
+
+      <Text style={styles.apiNote}>
+        Тауарлар DummyJSON API арқылы алынады.
+        Бағалар демонстрациялық есеппен теңгеге ауыстырылған.
+      </Text>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
+    backgroundColor: '#F8F9F8',
   },
-  headerRow: {
+
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 15,
+  },
+
+  headerTitle: {
+    fontSize: 25,
+    fontWeight: 'bold',
+    color: '#222',
+  },
+
+  headerSubtitle: {
+    fontSize: 14,
+    color: '#888',
+    marginTop: 5,
+  },
+
+  searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 14,
-  },
-  backBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  backText: {
-    fontSize: 16,
-    color: '#16A34A',
-    fontWeight: '700',
-  },
-  placeholder: {
-    width: 60,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    color: '#111827',
-  },
-  search: {
-    backgroundColor: '#F2F3F2',
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 20,
     paddingHorizontal: 15,
-    paddingVertical: 12,
-    borderRadius: 15,
-    marginTop: 18,
-    marginBottom: 14,
-    fontSize: 15,
-    color: '#111827',
+    height: 48,
+    borderRadius: 14,
+    gap: 10,
   },
+
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+  },
+
   categoryScroll: {
-    marginBottom: 18,
+    marginTop: 18,
+    marginBottom: 15,
+    paddingLeft: 20,
+    maxHeight: 43,
   },
-  categoryChip: {
-    backgroundColor: '#F3F4F6',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+
+  categoryButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    marginRight: 8,
+    marginRight: 9,
   },
-  categoryChipActive: {
+
+  selectedCategory: {
     backgroundColor: '#53B175',
   },
-  categoryChipText: {
-    color: '#374151',
+
+  categoryText: {
+    color: '#555',
+    fontSize: 12,
     fontWeight: '600',
-    fontSize: 13,
   },
-  categoryChipTextActive: {
+
+  selectedCategoryText: {
     color: '#FFFFFF',
   },
+
   resultHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    paddingHorizontal: 20,
     marginBottom: 12,
   },
-  resultText: {
+
+  resultTitle: {
     fontSize: 17,
-    fontWeight: '800',
-    color: '#111827',
+    fontWeight: 'bold',
+    color: '#222',
   },
-  countText: {
-    color: '#6B7280',
+
+  resultCount: {
+    color: '#888',
     fontSize: 13,
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+
+  productList: {
+    paddingHorizontal: 12,
+    paddingBottom: 25,
+  },
+
+  productRow: {
     justifyContent: 'space-between',
-    paddingBottom: 30,
   },
-  card: {
+
+  productCard: {
     width: '48%',
-    borderWidth: 1,
-    borderColor: '#E2E2E2',
-    borderRadius: 15,
-    padding: 12,
-    marginBottom: 15,
     backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 14,
+    position: 'relative',
   },
+
   heartButton: {
-    alignSelf: 'flex-end',
-    padding: 4,
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    zIndex: 2,
+    padding: 5,
   },
-  heart: {
-    fontSize: 22,
+
+  productImage: {
+    height: 110,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F5F8F3',
+    borderRadius: 12,
+    marginBottom: 10,
   },
-  image: {
-    fontSize: 50,
-    textAlign: 'center',
-    marginBottom: 12,
+
+  apiImage: {
+    width: '90%',
+    height: '90%',
   },
-  name: {
+
+  productName: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#111827',
-    minHeight: 38,
+    color: '#222',
   },
-  price: {
-    marginTop: 8,
-    fontWeight: 'bold',
-    fontSize: 15,
-    color: '#16A34A',
+
+  productDescription: {
+    color: '#999',
+    fontSize: 11,
+    marginTop: 4,
   },
-  button: {
-    backgroundColor: '#53B175',
-    padding: 10,
-    borderRadius: 10,
+
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: 12,
   },
-  buttonAdded: {
-    backgroundColor: '#15803D',
+
+  price: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#222',
   },
-  buttonText: {
-    color: '#FFFFFF',
-    textAlign: 'center',
-    fontWeight: '700',
+
+  addButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#53B175',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
+
   emptyText: {
     textAlign: 'center',
-    marginTop: 30,
-    color: '#7C7C7C',
+    marginTop: 50,
+    color: '#888',
     fontSize: 16,
+  },
+
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 25,
+  },
+
+  loadingText: {
+    color: '#777',
+    marginTop: 12,
+    fontSize: 14,
+  },
+
+  errorText: {
+    color: '#777',
+    marginTop: 12,
+    textAlign: 'center',
+  },
+
+  retryButton: {
+    backgroundColor: '#53B175',
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    borderRadius: 10,
+    marginTop: 18,
+  },
+
+  retryText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+  },
+
+  apiNote: {
+    color: '#999',
+    fontSize: 9,
+    textAlign: 'center',
+    paddingHorizontal: 15,
+    paddingBottom: 5,
   },
 });

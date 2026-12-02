@@ -70,6 +70,12 @@ export default function ProfileScreen({ navigation }: any) {
       screen: 'PersonalInfo',
     },
     {
+      title: 'Құпиясөзді өзгерту',
+      subtitle: 'Көне құпиясөзді тексеріп, жаңасын орнату',
+      icon: 'lock-closed-outline',
+      screen: 'ChangePassword',
+    },
+    {
       title: 'Менің тапсырыстарым',
       subtitle: 'Тапсырыстар тарихын қарау',
       icon: 'receipt-outline',
@@ -93,6 +99,14 @@ export default function ProfileScreen({ navigation }: any) {
     navigation.navigate(screen);
   };
 
+  const handleGoBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Main', { screen: 'Home' });
+    }
+  };
+
   const handleLogout = () => {
     Alert.alert(
       'Шығу',
@@ -114,10 +128,29 @@ export default function ProfileScreen({ navigation }: any) {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
+
+        {/* Артқа қайту батырмасы */}
+        <View style={styles.topBar}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={handleGoBack}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name="arrow-back"
+              size={20}
+              color="#222"
+            />
+            <Text style={styles.backButtonText}>Артқа</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Тақырып */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Жеке кабинет</Text>
         </View>
 
+        {/* Профиль ақпараты */}
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
             <Ionicons
@@ -152,6 +185,7 @@ export default function ProfileScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
 
+        {/* Бонустар */}
         <View style={styles.bonusCard}>
           <View style={styles.bonusIcon}>
             <Ionicons
@@ -180,6 +214,7 @@ export default function ProfileScreen({ navigation }: any) {
           Менің аккаунтым
         </Text>
 
+        {/* Мәзір */}
         <View style={styles.menuCard}>
           {menuItems.map((item, index) => (
             <TouchableOpacity
@@ -217,6 +252,7 @@ export default function ProfileScreen({ navigation }: any) {
           ))}
         </View>
 
+        {/* Аккаунттан шығу */}
         <TouchableOpacity
           style={styles.logoutButton}
           onPress={handleLogout}
@@ -235,6 +271,7 @@ export default function ProfileScreen({ navigation }: any) {
         <Text style={styles.version}>
           ҮШ ҚЫЗ MARKET · 1.0.0
         </Text>
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -246,9 +283,31 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8F9F8',
   },
 
+  topBar: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+  },
+
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    gap: 6,
+  },
+
+  backButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#222',
+  },
+
   header: {
     paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingTop: 10,
     paddingBottom: 18,
   },
 

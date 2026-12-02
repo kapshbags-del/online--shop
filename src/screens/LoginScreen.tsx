@@ -13,11 +13,11 @@ import {
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const PROFILE_KEY = '@ush_kiz_profile';
+import { useAuth } from '../context/AuthContext';
 
 export default function LoginScreen({ navigation }: any) {
+  const { loginWithPassword } = useAuth();
+
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -40,10 +40,10 @@ export default function LoginScreen({ navigation }: any) {
       return;
     }
 
-    if (password.length < 6) {
+    if (password.length < 4) {
       Alert.alert(
         'Құпиясөз',
-        'Құпиясөз кемінде 6 таңбадан тұруы керек.'
+        'Құпиясөз кемінде 4 таңбадан тұруы керек.'
       );
       return;
     }
@@ -51,42 +51,21 @@ export default function LoginScreen({ navigation }: any) {
     try {
       setLoading(true);
 
-      const savedProfile = await AsyncStorage.getItem(PROFILE_KEY);
+      const success = await loginWithPassword(
+        phone.trim(),
+        password
+      );
 
-      if (savedProfile) {
-        const profile = JSON.parse(savedProfile);
-
-        if (
-          profile.phone &&
-          profile.phone.replace(/\D/g, '') !== phone.replace(/\D/g, '')
-        ) {
-          Alert.alert(
-            'Кіру мүмкін болмады',
-            'Бұл телефон нөмірі сақталған профильге сәйкес келмейді.'
-          );
-          return;
-        }
-      } else {
-        await AsyncStorage.setItem(
-          PROFILE_KEY,
-          JSON.stringify({
-            name: 'Қолданушы',
-            phone: phone.trim(),
-            email: '',
-          })
+      if (!success) {
+        Alert.alert(
+          'Кіру мүмкін болмады',
+          'Телефон нөмірі немесе құпиясөз қате. Алдымен тіркеліңіз.'
         );
+        return;
       }
 
-      Alert.alert(
-        'Сәтті!',
-        'Демонстрациялық режимде жүйеге кірдіңіз.',
-        [
-          {
-            text: 'Жалғастыру',
-            onPress: () => navigation.replace('Main'),
-          },
-        ]
-      );
+      navigation.replace('Main');
+
     } catch (error) {
       console.log('Кіру қатесі:', error);
 
@@ -110,7 +89,11 @@ export default function LoginScreen({ navigation }: any) {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={23} color="#222" />
+          <Ionicons
+            name="arrow-back"
+            size={23}
+            color="#222"
+          />
         </TouchableOpacity>
 
         <View style={styles.logoContainer}>
@@ -144,6 +127,7 @@ export default function LoginScreen({ navigation }: any) {
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
+              autoCapitalize="none"
             />
           </View>
 
@@ -168,10 +152,16 @@ export default function LoginScreen({ navigation }: any) {
             />
 
             <TouchableOpacity
-              onPress={() => setShowPassword(!showPassword)}
+              onPress={() =>
+                setShowPassword(!showPassword)
+              }
             >
               <Ionicons
-                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                name={
+                  showPassword
+                    ? 'eye-off-outline'
+                    : 'eye-outline'
+                }
                 size={21}
                 color="#999"
               />
@@ -180,7 +170,9 @@ export default function LoginScreen({ navigation }: any) {
 
           <TouchableOpacity
             style={styles.forgotButton}
-            onPress={() => navigation.navigate('ForgotPassword')}
+            onPress={() =>
+              navigation.navigate('ForgotPassword', { phone })
+            }
           >
             <Text style={styles.forgotText}>
               Құпиясөзді ұмыттыңыз ба?
@@ -212,7 +204,9 @@ export default function LoginScreen({ navigation }: any) {
             </Text>
 
             <TouchableOpacity
-              onPress={() => navigation.navigate('SignUp')}
+              onPress={() =>
+                navigation.navigate('SignUp')
+              }
             >
               <Text style={styles.registerLink}>
                 Тіркелу

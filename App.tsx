@@ -1,9 +1,7 @@
 
 import React from 'react';
 
-import {
-  NavigationContainer,
-} from '@react-navigation/native';
+import { NavigationContainer } from '@react-navigation/native';
 
 import {
   createNativeStackNavigator,
@@ -15,12 +13,15 @@ import {
 
 import { Ionicons } from '@expo/vector-icons';
 
+import { AuthProvider } from './src/context/AuthContext';
 import { CartProvider } from './src/context/CartContext';
 
 // Экрандарды импорттау
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import SignUpScreen from './src/screens/SignUpScreen';
+import ChangePasswordScreen from './src/screens/ChangePasswordScreen';
+import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 
 import HomeScreen from './src/screens/HomeScreen';
 import ProductsScreen from './src/screens/ProductsScreen';
@@ -51,26 +52,22 @@ export type Product = {
   description?: string;
 };
 
-// Төменгі мәзірдің типтері
+// Төменгі мәзір
 export type MainTabParamList = {
   Home: undefined;
-
-  Products:
-    | {
-        selectedCategory?: string;
-      }
-    | undefined;
-
+  Products: { selectedCategory?: string } | undefined;
   Cart: undefined;
   Favourite: undefined;
   Profile: undefined;
 };
 
-// Негізгі экрандардың типтері
+// Негізгі экрандар
 export type RootStackParamList = {
   Welcome: undefined;
   Login: undefined;
   SignUp: undefined;
+  ChangePassword: undefined;
+  ForgotPassword: undefined;
   Main: undefined;
 
   ProductDetails: {
@@ -84,6 +81,7 @@ export type RootStackParamList = {
   Orders: undefined;
   PersonalInfo: undefined;
   Address: undefined;
+
   Payment: {
     amount?: number;
   } | undefined;
@@ -96,13 +94,10 @@ export type RootStackParamList = {
     | undefined;
 };
 
-const Stack =
-  createNativeStackNavigator<RootStackParamList>();
+const Stack = createNativeStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<MainTabParamList>();
 
-const Tab =
-  createBottomTabNavigator<MainTabParamList>();
-
-// Төменгі навигация
+// Төменгі мәзір
 function MainTabs() {
   return (
     <Tab.Navigator
@@ -159,41 +154,31 @@ function MainTabs() {
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{
-          title: 'Басты бет',
-        }}
+        options={{ title: 'Басты бет' }}
       />
 
       <Tab.Screen
         name="Products"
         component={ProductsScreen}
-        options={{
-          title: 'Тауарлар',
-        }}
+        options={{ title: 'Тауарлар' }}
       />
 
       <Tab.Screen
         name="Cart"
         component={CartScreen}
-        options={{
-          title: 'Себет',
-        }}
+        options={{ title: 'Себет' }}
       />
 
       <Tab.Screen
         name="Favourite"
         component={FavouriteScreen}
-        options={{
-          title: 'Таңдаулылар',
-        }}
+        options={{ title: 'Таңдаулылар' }}
       />
 
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
-        options={{
-          title: 'Профиль',
-        }}
+        options={{ title: 'Профиль' }}
       />
     </Tab.Navigator>
   );
@@ -202,92 +187,108 @@ function MainTabs() {
 // Негізгі қосымша
 export default function App() {
   return (
-    <CartProvider>
-      <NavigationContainer>
-        <Stack.Navigator
-          initialRouteName="Welcome"
-          screenOptions={{
-            headerShown: false,
-            animation: 'slide_from_right',
-          }}
-        >
-          {/* Кіру және тіркелу */}
-          <Stack.Screen
-            name="Welcome"
-            component={WelcomeScreen}
-          />
+    <AuthProvider>
+      <CartProvider>
+        <NavigationContainer>
+          <Stack.Navigator
+            initialRouteName="Welcome"
+            screenOptions={{
+              headerShown: false,
+              animation: 'slide_from_right',
+            }}
+          >
+            {/* Бастапқы бет */}
+            <Stack.Screen
+              name="Welcome"
+              component={WelcomeScreen}
+            />
 
-          <Stack.Screen
-            name="Login"
-            component={LoginScreen}
-          />
+            {/* Аккаунтқа кіру */}
+            <Stack.Screen
+              name="Login"
+              component={LoginScreen}
+            />
 
-          <Stack.Screen
-            name="SignUp"
-            component={SignUpScreen}
-          />
+            {/* Тіркелу */}
+            <Stack.Screen
+              name="SignUp"
+              component={SignUpScreen}
+            />
 
-          {/* Негізгі беттер */}
-          <Stack.Screen
-            name="Main"
-            component={MainTabs}
-          />
+            {/* Парольді өзгерту */}
+            <Stack.Screen
+              name="ChangePassword"
+              component={ChangePasswordScreen}
+            />
 
-          {/* Тауарлар */}
-          <Stack.Screen
-            name="ProductDetails"
-            component={ProductDetailsScreen}
-          />
+            {/* Парольді қалпына келтіру */}
+            <Stack.Screen
+              name="ForgotPassword"
+              component={ForgotPasswordScreen}
+            />
 
-          <Stack.Screen
-            name="Categories"
-            component={CategoriesScreen}
-          />
+            {/* Негізгі бет */}
+            <Stack.Screen
+              name="Main"
+              component={MainTabs}
+            />
 
-          <Stack.Screen
-            name="Filter"
-            component={FilterScreen}
-          />
+            {/* Тауарлар */}
+            <Stack.Screen
+              name="ProductDetails"
+              component={ProductDetailsScreen}
+            />
 
-          {/* Тапсырыс */}
-          <Stack.Screen
-            name="Checkout"
-            component={CheckoutScreen}
-          />
+            <Stack.Screen
+              name="Categories"
+              component={CategoriesScreen}
+            />
 
-          <Stack.Screen
-            name="OrderSuccess"
-            component={OrderSuccessScreen}
-          />
+            <Stack.Screen
+              name="Filter"
+              component={FilterScreen}
+            />
 
-          <Stack.Screen
-            name="Orders"
-            component={OrdersScreen}
-          />
+            {/* Тапсырыстар */}
+            <Stack.Screen
+              name="Checkout"
+              component={CheckoutScreen}
+            />
 
-          {/* Профиль */}
-          <Stack.Screen
-            name="PersonalInfo"
-            component={PersonalInfoScreen}
-          />
+            <Stack.Screen
+              name="OrderSuccess"
+              component={OrderSuccessScreen}
+            />
 
-          <Stack.Screen
-            name="Address"
-            component={AddressScreen}
-          />
+            <Stack.Screen
+              name="Orders"
+              component={OrdersScreen}
+            />
 
-          <Stack.Screen
-            name="Payment"
-            component={PaymentScreen}
-          />
+            {/* Профиль */}
+            <Stack.Screen
+              name="PersonalInfo"
+              component={PersonalInfoScreen}
+            />
 
-          {/* Жеткізу */}
-          <Stack.Screen
-            name="DeliveryTracking"
-            component={DeliveryTrackingScreen}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
-    </CartProvider>
+            <Stack.Screen
+              name="Address"
+              component={AddressScreen}
+            />
+
+            <Stack.Screen
+              name="Payment"
+              component={PaymentScreen}
+            />
+
+            {/* Жеткізуді бақылау */}
+            <Stack.Screen
+              name="DeliveryTracking"
+              component={DeliveryTrackingScreen}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </CartProvider>
+    </AuthProvider>
   );
 }

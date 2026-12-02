@@ -1,4 +1,3 @@
-
 export type ApiProduct = {
   id: number;
   title: string;
@@ -18,8 +17,13 @@ type ProductsResponse = {
 };
 
 const API_URL = 'https://dummyjson.com/products';
+const GROCERIES_CATEGORY = 'groceries';
 
 export async function getProducts(): Promise<ApiProduct[]> {
+  return getProductsByCategory(GROCERIES_CATEGORY);
+}
+
+export async function getAllProducts(): Promise<ApiProduct[]> {
   const response = await fetch(API_URL);
 
   if (!response.ok) {
